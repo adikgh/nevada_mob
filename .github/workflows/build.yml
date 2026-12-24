@@ -1,0 +1,110 @@
+# iPhone программасын жинау: қолтаңбасыз .ipa (Sideloadly арқылы орнатуға) және симулятордағы суреттер.
+# Іске қосу: Actions → build → Run workflow (main тармағы). Дайын файл: Releases.
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: 'Mac түрі («job was not acquired» десе, macos-26 таңдаңыз)'
+        required: false
+        default: 'macos-26-intel'
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  ios:
+    runs-on: ${{ inputs.mac_runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # Mac-та кэш ұзақ тұрып қалады, сондықтан кэшсіз. Жүктеу үзілсе, қайта көреді
+      - id: flutter
+        continue-on-error: true
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: false
+      - if: steps.flutter.outcome == 'failure'
+        run: rm -rf "$RUNNER_TOOL_CACHE/flutter"; sleep 30
+      - if: steps.flutter.outcome == 'failure'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: false
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: .ipa жасау
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr nevada-sushi.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: nevada-sushi.ipa
+
+  # Шын iOS-та ашылатынын тексеру: ойдан шығарылған клиентпен (tools/demo) симуляторда суретке түсіреді
+  screens:
+    runs-on: ${{ inputs.mac_runner }}
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: false
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug --dart-define=API_URL=http://127.0.0.1:8399/
+      - name: Суретке түсіру
+        run: |
+          python3 tools/demo/server.py &
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/ios/iphonesimulator/Runner.app
+          B=kz.berikpos.nevada
+          for T in light dark; do
+            xcrun simctl spawn "$ID" defaults write $B flutter.token -string demo
+            xcrun simctl spawn "$ID" defaults write $B flutter.lang -string kz
+            xcrun simctl spawn "$ID" defaults write $B flutter.theme -string $T
+            xcrun simctl launch "$ID" $B
+            sleep 45
+            xcrun simctl io "$ID" screenshot screen-$T.png
+            xcrun simctl terminate "$ID" $B
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screen-*.png
+
+  release:
+    needs: [check, ios, screens]
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.check.result == 'success' && needs.ios.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "build-${{ github.run_number }}" $(ls nevada-sushi.ipa screen-*.png) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nevada Sushi build-${{ github.run_number }}" --notes "iPhone-ға Sideloadly арқылы орнатылады"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,38 @@
+name: nevada
+description: Nevada Sushi (Шымкент) клиент программасы. Дерегі Berik базасынан
+publish_to: none
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  http: ^1.7.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  qr: ^4.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/food/
+  fonts:
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest.ttf
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded.ttf
+    - family: BerikRegular
+      fonts:
+        - asset: assets/icons/berik-icons-400.otf

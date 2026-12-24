@@ -1,0 +1,73 @@
+{
+ "ok": true,
+ "me": {
+  "id": 1,
+  "name": "Айгерім",
+  "phone": "7000000000",
+  "addresses": []
+ },
+ "gift": {
+  "count": 3,
+  "tiers": [
+   {
+    "every": 5,
+    "name": "Цезарь"
+   },
+   {
+    "every": 10,
+    "name": "Пицца"
+   }
+  ],
+  "next": {
+   "k": 5,
+   "left": 2,
+   "name": "Цезарь"
+  },
+  "prev": null
+ },
+ "cash": null,
+ "cb": null,
+ "game": {
+  "points": 420,
+  "orders": 6,
+  "level": {
+   "i": 1,
+   "key": "student",
+   "x": 1,
+   "from": 3,
+   "next": 10,
+   "next_key": "samurai"
+  },
+  "daily": {
+   "done": false,
+   "streak": 2,
+   "pos": 2,
+   "plan": [
+    5,
+    5,
+    10,
+    10,
+    15,
+    15,
+    30
+   ]
+  },
+  "spins": 1,
+  "wheel": [
+   10,
+   20,
+   30,
+   50,
+   15,
+   100,
+   25,
+   300
+  ],
+  "played": false,
+  "play_max": 20,
+  "per": 100,
+  "quests": [],
+  "mine": []
+ },
+ "orders": []
+}
