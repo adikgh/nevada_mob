@@ -82,7 +82,7 @@ class App extends ChangeNotifier {
 
   Future<Map> call(String a, {Map? post, Map<String, String> q = const {}}) async {
     final u = Uri.parse(kApi).replace(queryParameters: {'a': a, 'c': kCompany, ...q});
-    final h = {'Content-Type': 'application/json', if (signed) 'Authorization': 'Bearer $token'};
+    final h = {'Content-Type': 'application/json', if (signed) ...{'Authorization': 'Bearer $token', 'X-Token': token}};
     http.Response r;
     try {
       r = await (post == null ? http.get(u, headers: h) : http.post(u, headers: h, body: jsonEncode(post))).timeout(const Duration(seconds: 25));
